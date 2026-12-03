@@ -1,0 +1,22 @@
+{
+  "name": "cyberbyte-3d-informatics-game",
+  "version": "1.0.0",
+  "description": "Game Edukasi & Asesmen 3D Interaktif Informatika: Dampak Sosial Informatika & Keamanan Siber",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "informatika",
+    "asesmen",
+    "threejs",
+    "3d-game",
+    "keamanan-siber",
+    "dampak-sosial-informatika"
+  ],
+  "license": "MIT"
+}

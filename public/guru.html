@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Guru — CyberByte 3D Asesmen Informatika</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #09152b;
+      color: #f1f5f9;
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 14px; margin-bottom: 22px;
+      padding: 20px 24px; border-radius: 18px;
+      background: #0f203d; border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .header h1 { font-size: 22px; color: #38bdf8; }
+    .header p { font-size: 13.5px; color: #94a3b8; margin-top: 4px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    button, a.btn {
+      border: none; border-radius: 10px; padding: 10px 16px; font-size: 13.5px;
+      font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-cyan { background: #0ea5e9; color: #fff; }
+    .btn-green { background: #10b981; color: #fff; }
+    .btn-red { background: rgba(244, 63, 94, 0.2); color: #fda4af; border: 1px solid #f43f5e; }
+    .btn-dark { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .stat-card {
+      background: #0f203d; border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 16px; padding: 16px 18px;
+    }
+    .stat-val { font-size: 28px; font-weight: 900; color: #fff; }
+    .stat-lbl { font-size: 12.5px; color: #94a3b8; margin-top: 4px; }
+    .table-wrap {
+      background: #0f203d; border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 18px; overflow-x: auto; padding: 14px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid rgba(148, 163, 184, 0.16); text-align: left; }
+    th { color: #7dd3fc; font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .badge {
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; display: inline-block;
+    }
+    .b-high { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .b-mid { background: rgba(251, 191, 36, 0.2); color: #fde047; }
+    .b-low { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+    .empty { text-align: center; padding: 36px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>📊 Dashboard Nilai Asesmen — CyberByte 3D</h1>
+        <p>Mata Pelajaran Informatika • Materi: Dampak Sosial Informatika & Keamanan Siber</p>
+      </div>
+      <div class="actions">
+        <a href="/" class="btn btn-dark">🎮 Buka Game 3D</a>
+        <button class="btn-cyan" id="btn-refresh">🔄 Muat Ulang</button>
+        <button class="btn-green" id="btn-csv">📥 Export CSV (Excel)</button>
+        <button class="btn-red" id="btn-reset">🗑️ Reset Data</button>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-val" id="st-total">0</div><div class="stat-lbl">Total Siswa Mengerjakan</div></div>
+      <div class="stat-card"><div class="stat-val" id="st-avg">0</div><div class="stat-lbl">Rata-Rata Nilai Kelas</div></div>
+      <div class="stat-card"><div class="stat-val" id="st-max">0</div><div class="stat-lbl">Nilai Tertinggi</div></div>
+      <div class="stat-card"><div class="stat-val" id="st-pass">0%</div><div class="stat-lbl">Persentase Tuntas (≥75)</div></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Nama Siswa</th>
+            <th>Kelas</th>
+            <th>Absen</th>
+            <th>Nilai</th>
+            <th>Benar</th>
+            <th>Orbs</th>
+            <th>Predikat</th>
+            <th>Waktu Submit</th>
+          </tr>
+        </thead>
+        <tbody id="score-tbody">
+          <tr><td colspan="9" class="empty">Memuat data asesmen...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let cachedScores = [];
+
+    async function loadScores() {
+      const tbody = document.getElementById('score-tbody');
+      try {
+        const res = await fetch('/api/scores');
+        const json = await res.json();
+        cachedScores = json.data || [];
+
+        const total = cachedScores.length;
+        const avg = total ? Math.round(cachedScores.reduce((a, b) => a + b.nilaiAkhir, 0) / total) : 0;
+        const max = total ? Math.max(...cachedScores.map(s => s.nilaiAkhir)) : 0;
+        const pass = total ? Math.round((cachedScores.filter(s => s.nilaiAkhir >= 75).length / total) * 100) : 0;
+
+        document.getElementById('st-total').textContent = total;
+        document.getElementById('st-avg').textContent = avg;
+        document.getElementById('st-max').textContent = max;
+        document.getElementById('st-pass').textContent = `${pass}%`;
+
+        if (!total) {
+          tbody.innerHTML = '<tr><td colspan="9" class="empty">Belum ada siswa yang mengumpulkan hasil asesmen.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = cachedScores.map((s, idx) => {
+          const cls = s.nilaiAkhir >= 75 ? 'b-high' : (s.nilaiAkhir >= 60 ? 'b-mid' : 'b-low');
+          const tgl = new Date(s.waktu).toLocaleString('id-ID');
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td><strong>${escapeHtml(s.nama)}</strong></td>
+              <td>${escapeHtml(s.kelas)}</td>
+              <td>${escapeHtml(s.absen)}</td>
+              <td><span class="badge ${cls}">${s.nilaiAkhir}</span></td>
+              <td>${s.benar}/${s.totalSoal}</td>
+              <td>💎 ${s.orbs}</td>
+              <td>${escapeHtml(s.predikat)}</td>
+              <td>${tgl}</td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="9" class="empty">Gagal memuat data dari server. Pastikan menjalankan via Node.js (npm start).</td></tr>';
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    document.getElementById('btn-refresh').addEventListener('click', loadScores);
+
+    document.getElementById('btn-csv').addEventListener('click', () => {
+      if (!cachedScores.length) return alert('Belum ada data untuk diekspor.');
+      const headers = ['No', 'Nama', 'Kelas', 'Absen', 'Nilai Akhir', 'Benar', 'Total Soal', 'Data Orbs', 'Predikat', 'Waktu'];
+      const rows = cachedScores.map((s, i) => [
+        i + 1, `"${s.nama}"`, `"${s.kelas}"`, `"${s.absen}"`, s.nilaiAkhir, s.benar, s.totalSoal, s.orbs, `"${s.predikat}"`, `"${new Date(s.waktu).toLocaleString('id-ID')}"`
+      ].join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Rekap_Asesmen_CyberByte_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', async () => {
+      const pin = prompt('Masukkan PIN Guru untuk mereset semua data nilai (default: 1234):');
+      if (!pin) return;
+      const res = await fetch(`/api/scores?pin=${encodeURIComponent(pin)}`, { method: 'DELETE' });
+      const data = await res.json();
+      alert(data.message || (data.success ? 'Berhasil direset' : 'Gagal'));
+      if (data.success) loadScores();
+    });
+
+    loadScores();
+  </script>
+</body>
+</html>

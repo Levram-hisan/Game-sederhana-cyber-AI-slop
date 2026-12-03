@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberByte Island 3D — Asesmen Informatika: Dampak Sosial & Keamanan Siber</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Kanvas 3D Three.js -->
+  <div id="canvas-container"></div>
+
+  <!-- Layar Awal: Identitas Siswa & Kustomisasi Bibo -->
+  <div id="start-overlay" class="overlay-screen">
+    <div class="start-card">
+      <div class="brand-pill">🛡️ ASESMEN INFORMATIKA 3D INTERAKTIF</div>
+      <h1>CyberByte Island: Misi Penjaga Digital</h1>
+      <p class="start-desc">
+        Bantu <strong>Bibo si Cyber-Bot</strong> menjelajahi Pulau CyberByte 3D! Pelajari materi
+        <strong>Dampak Sosial Informatika & Keamanan Siber</strong> lewat media belajar interaktif,
+        uji simulasi nyata, kumpulkan Data Orbs, dan taklukkan Portal Ujian Akhir!
+      </p>
+
+      <form id="start-form">
+        <div class="form-grid">
+          <div class="form-field full">
+            <label for="input-nama">Nama Lengkap Siswa</label>
+            <input type="text" id="input-nama" required placeholder="Contoh: Raka Pratama" />
+          </div>
+          <div class="form-field">
+            <label for="input-kelas">Kelas</label>
+            <input type="text" id="input-kelas" required placeholder="Contoh: X-2 / VIII-A" />
+          </div>
+          <div class="form-field">
+            <label for="input-absen">No. Absen / NIS</label>
+            <input type="text" id="input-absen" required placeholder="Contoh: 14" />
+          </div>
+        </div>
+
+        <div class="skin-section">
+          <label>🎨 Pilih Warna Karakter Bibo:</label>
+          <div id="skin-picker" class="skin-picker"></div>
+        </div>
+
+        <div class="controls-guide">
+          <span>⌨️ <strong>WASD / Panah</strong> Jalan</span>
+          <span>⬆️ <strong>Spasi</strong> Lompat</span>
+          <span>🖱️ <strong>Drag Mouse</strong> Putar Kamera</span>
+          <span>✨ <strong>Klik Zona / [E]</strong> Masuk Materi & Kuis</span>
+        </div>
+
+        <button type="submit" class="btn-primary btn-full">🚀 Mulai Petualangan & Asesmen 3D!</button>
+      </form>
+
+      <div class="start-footer">
+        <span style="color:#94a3b8;">Total: 4 Zona Materi + 4 Simulasi + 20 Soal Asesmen</span>
+        <a href="/guru.html" class="guru-link" target="_blank">📊 Dashboard Guru →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD Dalam Game 3D -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-stats-bar">
+        <div class="hud-chip" id="hud-student">🤖 Siswa</div>
+        <div class="hud-chip score">⭐ Nilai: <span id="hud-score">0</span></div>
+        <div class="hud-chip prog">📝 <span id="hud-progress">0/20 Soal</span></div>
+        <div class="hud-chip orbs">💎 Orbs: <span id="hud-orbs">0/20</span></div>
+      </div>
+      <div class="hud-actions">
+        <button class="hud-btn" id="btn-modul">📚 E-Modul Lengkap</button>
+        <button class="hud-btn" id="btn-report">🏆 Laporan & Sertifikat</button>
+        <button class="hud-btn" id="btn-sound">🔊 Suara</button>
+      </div>
+    </div>
+
+    <!-- Navigasi Cepat Zona -->
+    <div class="zone-nav-panel">
+      <div class="zone-nav-title">🗺️ Peta Misi Cepat</div>
+      <div id="zone-nav-list" class="zone-nav-list"></div>
+    </div>
+
+    <!-- Prompt Interaksi saat dekat zona -->
+    <div id="interact-prompt" class="interact-prompt hidden">
+      <div>
+        <div style="font-size:11px; color:#7dd3fc;">DEKAT ZONA INTERAKTIF</div>
+        <strong id="interact-zone-name">Zona</strong>
+      </div>
+      <button class="btn-primary" id="interact-btn">Masuk [E]</button>
+    </div>
+
+    <!-- Kontrol Layar Sentuh (otomatis tampil di HP/Tablet) -->
+    <div class="touch-controls">
+      <div class="dpad">
+        <div></div>
+        <button class="dpad-btn" data-x="0" data-z="-1">▲</button>
+        <div></div>
+        <button class="dpad-btn" data-x="-1" data-z="0">◀</button>
+        <div></div>
+        <button class="dpad-btn" data-x="1" data-z="0">▶</button>
+        <div></div>
+        <button class="dpad-btn" data-x="0" data-z="1">▼</button>
+        <div></div>
+      </div>
+      <button class="touch-jump-btn" id="touch-jump">LOMPAT</button>
+    </div>
+
+    <!-- Radar Minimap -->
+    <div class="minimap-box">
+      <canvas id="minimap-canvas" width="136" height="136"></canvas>
+      <div class="minimap-label">📡 Radar CyberByte</div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast-box" class="toast-box"></div>
+
+  <!-- Modal Zona: Media Pembelajaran + Simulasi + Asesmen -->
+  <div id="zone-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon" id="zone-modal-icon">🌐</div>
+          <div>
+            <h2 id="zone-modal-title">Judul Zona</h2>
+            <p id="zone-modal-subtitle">Subjudul</p>
+          </div>
+        </div>
+        <button class="modal-close" id="zone-modal-close" title="Tutup">✕</button>
+      </div>
+      <div class="modal-tabs" id="zone-tabs"></div>
+      <div class="modal-body" id="zone-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal Buku E-Modul Lengkap -->
+  <div id="modul-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon">📚</div>
+          <div>
+            <h2>E-Modul Informatika: Dampak Sosial & Keamanan Siber</h2>
+            <p>Ringkasan lengkap seluruh materi untuk membantu pemahamanmu</p>
+          </div>
+        </div>
+        <button class="modal-close" id="modul-close" title="Tutup">✕</button>
+      </div>
+      <div class="modal-body" id="modul-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal Laporan Hasil Asesmen & Sertifikat -->
+  <div id="report-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon">🏆</div>
+          <div>
+            <h2>Hasil Asesmen & Sertifikat Penjaga Digital</h2>
+            <p>Rekap nilai per kompetensi — siap cetak PDF & tersinkron ke Dashboard Guru</p>
+          </div>
+        </div>
+        <button class="modal-close" id="report-close" title="Tutup">✕</button>
+      </div>
+      <div class="modal-body" id="report-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
